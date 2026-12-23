@@ -46,10 +46,7 @@ export default function MapView({ sessionId, pids }: Props) {
   }, [sessionId])
 
   useEffect(() => {
-    if (!selectedPidId) {
-      setPidValues(new Map())
-      return
-    }
+    if (!selectedPidId) return
     const pid = pids.find(p => p.pidId === selectedPidId)
     if (!pid) return
     fetch(`/api/readings?sessionId=${sessionId}&pid=${encodeURIComponent(pid.pidName)}`)
@@ -116,7 +113,11 @@ export default function MapView({ sessionId, pids }: Props) {
           <select
             className="text-sm bg-background border border-border rounded px-2 py-1"
             value={selectedPidId ?? ''}
-            onChange={e => setSelectedPidId(e.target.value ? parseInt(e.target.value, 10) : null)}
+            onChange={e => {
+              const pidId = e.target.value ? parseInt(e.target.value, 10) : null
+              setSelectedPidId(pidId)
+              if (!pidId) setPidValues(new Map())
+            }}
           >
             <option value="">None (solid blue)</option>
             {pids.map(p => (
