@@ -1,7 +1,10 @@
+import { connection } from 'next/server'
 import { getAllSessions } from '@/lib/queries/sessions'
 import SessionListWrapper from '@/components/SessionListWrapper'
 
-export default function HomePage() {
+export default async function HomePage() {
+  // SQLite reads are synchronous, so without this Next.js prerenders the list at build time.
+  await connection()
   const sessions = getAllSessions()
   return (
     <main className="max-w-4xl mx-auto px-6 py-8">
