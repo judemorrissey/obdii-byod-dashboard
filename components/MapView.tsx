@@ -25,6 +25,13 @@ function valueToColor(value: number, min: number, max: number): string {
 
 const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark'
 
+// Hardcoded because Leaflet renders attribution as raw HTML, so it shouldn't come from the tile server.
+const BASEMAP_ATTRIBUTION = [
+  '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a>',
+  '<a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a>',
+  'Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+].join(' ')
+
 const SAMPLE_OPTIONS = [
   { label: 'Full resolution', value: 1 },
   { label: 'Every 2nd point', value: 2 },
@@ -107,8 +114,10 @@ export default function MapView({ sessionId, pids }: Props) {
       map.fitBounds(bounds, { padding: [40, 40] })
 
       // Added after fitBounds because the GL layer needs the map's center and zoom.
-      // Attribution comes from the style's sources.
-      const basemap = maplibreGL({ style: BASEMAP_STYLE_URL }).addTo(map)
+      const basemap = maplibreGL({
+        style: BASEMAP_STYLE_URL,
+        attributionControl: { customAttribution: BASEMAP_ATTRIBUTION },
+      }).addTo(map)
       const glMap = basemap.getMaplibreMap()
       glMap.once('style.load', () => {
         // Symbol layers are the labels, which clutter the route overlay.
