@@ -10,7 +10,7 @@ Bring your own CSV exports — no accounts, no cloud, no hardcoded vehicle logic
 - **Drizzle ORM** + SQLite (`better-sqlite3`)
 - **shadcn/ui** + Tailwind CSS
 - **Recharts** for time-series charts
-- **Leaflet** + CartoDB tiles for GPS route maps
+- **Leaflet** + **MapLibre GL** with [OpenFreeMap](https://openfreemap.org) dark tiles for GPS route maps (no API key needed)
 
 ## Getting Started
 

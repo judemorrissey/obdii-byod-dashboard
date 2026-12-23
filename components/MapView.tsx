@@ -23,6 +23,8 @@ function valueToColor(value: number, min: number, max: number): string {
   return `rgb(${r},${g},${b})`
 }
 
+const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark'
+
 const SAMPLE_OPTIONS = [
   { label: 'Full resolution', value: 1 },
   { label: 'Every 2nd point', value: 2 },
@@ -65,7 +67,18 @@ export default function MapView({ sessionId, pids }: Props) {
 
     const sampled = route.filter((_, i) => i % sampleRate === 0)
 
-    import('leaflet').then(leafletModule => {
+    let cancelled = false
+
+    Promise.all([
+      import('leaflet'),
+      import('maplibre-gl'),
+      import('@maplibre/maplibre-gl-leaflet'),
+    ]).then(([leafletModule, { setWorkerUrl }, { maplibreGL }]) => {
+      if (cancelled) return
+
+      // MapLibre can't locate its worker file by itself once bundled.
+      setWorkerUrl(new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).toString())
+
       const L = leafletModule.default
 
       if (mapInstanceRef.current) {
@@ -73,13 +86,8 @@ export default function MapView({ sessionId, pids }: Props) {
         mapInstanceRef.current = null
       }
 
-      const map = L.map(mapRef.current!)
+      const map = L.map(mapRef.current!, { maxZoom: 18 })
       mapInstanceRef.current = map
-
-      L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}.png',
-        { subdomains: 'abcd', attribution: '© CartoDB' }
-      ).addTo(map)
 
       if (sampled.length >= 2) {
         const values = sampled.map(p => pidValues.get(Math.round(p.offsetSeconds)) ?? 0)
@@ -97,9 +105,21 @@ export default function MapView({ sessionId, pids }: Props) {
 
       const bounds = L.latLngBounds(sampled.map(p => [p.lat, p.lon] as [number, number]))
       map.fitBounds(bounds, { padding: [40, 40] })
+
+      // Added after fitBounds because the GL layer needs the map's center and zoom.
+      // Attribution comes from the style's sources.
+      const basemap = maplibreGL({ style: BASEMAP_STYLE_URL }).addTo(map)
+      const glMap = basemap.getMaplibreMap()
+      glMap.once('style.load', () => {
+        // Symbol layers are the labels, which clutter the route overlay.
+        for (const layer of glMap.getStyle().layers) {
+          if (layer.type === 'symbol') glMap.removeLayer(layer.id)
+        }
+      })
     })
 
     return () => {
+      cancelled = true
       mapInstanceRef.current?.remove()
       mapInstanceRef.current = null
     }
